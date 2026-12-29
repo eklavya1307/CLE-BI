@@ -1,0 +1,165 @@
+DEFINE
+
+// 1. Total Sales
+MEASURE FactSales[Total Sales] =
+SUM(FactSales[Revenue])
+
+// 2. Total Cost
+MEASURE FactSales[Total Cost] =
+SUM(FactSales[LineCost])
+
+// 3. Total Profit
+MEASURE FactSales[Total Profit] =
+[Total Sales] - [Total Cost]
+
+// 4. Margin Percentage
+MEASURE FactSales[Margin %] =
+DIVIDE([Total Profit], [Total Sales], 0)
+
+// 5. Total Orders
+MEASURE FactSales[Total Orders] =
+DISTINCTCOUNT(FactSales[OrderNo])
+
+// 6. Total Customers
+MEASURE FactSales[Total Customers] =
+DISTINCTCOUNT(FactSales[CustomerKey])
+
+// 7. Total Units Sold
+MEASURE FactSales[Total Units Sold] =
+SUM(FactSales[Units])
+
+// 8. Total Products Sold
+MEASURE FactSales[Total Products Sold] =
+DISTINCTCOUNT(FactSales[ProductKey])
+
+// 9. Average Order Value
+MEASURE FactSales[Average Order Value] =
+DIVIDE([Total Sales], [Total Orders], 0)
+
+// 10. Sales Per Customer
+MEASURE FactSales[Sales Per Customer] =
+DIVIDE([Total Sales], [Total Customers], 0)
+
+// 11. Average Selling Price
+MEASURE FactSales[Average Selling Price] =
+DIVIDE([Total Sales], [Total Units Sold], 0)
+
+// 12. Sales YTD
+MEASURE FactSales[Sales YTD] =
+TOTALYTD([Total Sales], DimDate[Date])
+
+// 13. Sales MTD
+MEASURE FactSales[Sales MTD] =
+TOTALMTD([Total Sales], DimDate[Date])
+
+// 14. Sales QTD
+MEASURE FactSales[Sales QTD] =
+TOTALQTD([Total Sales], DimDate[Date])
+
+// 15. Previous Year Sales
+MEASURE FactSales[Sales PY] =
+CALCULATE(
+    [Total Sales],
+    SAMEPERIODLASTYEAR(DimDate[Date])
+)
+
+// 16. Year Over Year Growth
+MEASURE FactSales[YoY Growth %] =
+DIVIDE(
+    [Total Sales] - [Sales PY],
+    [Sales PY]
+)
+
+// 17. Previous Month Sales
+MEASURE FactSales[Previous Month Sales] =
+CALCULATE(
+    [Total Sales],
+    PREVIOUSMONTH(DimDate[Date])
+)
+
+// 18. Month Over Month Growth
+MEASURE FactSales[MoM Growth %] =
+DIVIDE(
+    [Total Sales] - [Previous Month Sales],
+    [Previous Month Sales]
+)
+
+// 19. Rolling 3 Month Sales
+MEASURE FactSales[Rolling 3M Sales] =
+CALCULATE(
+    [Total Sales],
+    DATESINPERIOD(
+        DimDate[Date],
+        MAX(DimDate[Date]),
+        -3,
+        MONTH
+    )
+)
+
+// 20. Product Rank
+MEASURE FactSales[Product Rank] =
+RANKX(
+    ALLSELECTED(DimProduct[ProductName]),
+    [Total Sales],
+    ,
+    DESC,
+    DENSE
+)
+
+// 21. Customer Rank
+MEASURE FactSales[Customer Rank] =
+RANKX(
+    ALLSELECTED(DimCustomer[CustomerKey]),
+    [Total Sales],
+    ,
+    DESC,
+    DENSE
+)
+
+// 22. Top 10 Product Sales
+MEASURE FactSales[Top 10 Product Sales] =
+CALCULATE(
+    [Total Sales],
+    TOPN(
+        10,
+        ALLSELECTED(DimProduct[ProductName]),
+        [Total Sales],
+        DESC,
+        DimProduct[ProductName],
+        ASC
+    )
+)
+
+// 23. Profit YTD
+MEASURE FactSales[Profit YTD] =
+TOTALYTD([Total Profit], DimDate[Date])
+
+// 24. Units Per Order
+MEASURE FactSales[Units Per Order] =
+DIVIDE([Total Units Sold], [Total Orders], 0)
+
+// 25. Profit Using SUMX
+MEASURE FactSales[Profit SUMX] =
+SUMX(
+    FactSales,
+    FactSales[Revenue] - FactSales[LineCost]
+)
+
+// 26. Sales Growth Amount
+MEASURE FactSales[Sales Growth Amount] =
+VAR CurrentSales = [Total Sales]
+VAR PreviousSales = [Sales PY]
+RETURN
+IF(
+    NOT ISBLANK(PreviousSales),
+    CurrentSales - PreviousSales
+)
+
+EVALUATE
+ROW(
+    "Sales", [Total Sales],
+    "Cost", [Total Cost],
+    "Profit", [Total Profit],
+    "Orders", [Total Orders],
+    "Customers", [Total Customers]
+)
